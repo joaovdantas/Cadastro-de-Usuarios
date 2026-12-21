@@ -1,48 +1,90 @@
+import { useEffect, useRef, useState } from "react";
 import Trash from "../../assets/trash.svg";
+import api from "../../services/api";
 import "./style.css";
 
 export function Home() {
-  const users = [
-    {
-      id: 1,
-      name: "João",
-      age: 25,
-      email: "joao@example.com",
-    },
-    {
-      id: 2,
-      name: "Maria",
-      age: 30,
-      email: "maria@example.com",
-    },
-  ];
+  const [users, setUsers] = useState([]);
+
+  const inputNomeRef = useRef(null);
+  const inputIdadeRef = useRef(null);
+  const inputEmailRef = useRef(null);
+
+  async function getUsers() {
+    const usersFromApi = await api.get("/usuarios");
+
+    setUsers(usersFromApi.data);
+  }
+
+  async function createUsers() {
+    try {
+      await api.post("/usuarios", {
+        nome: inputNomeRef.current.value,
+        idade: Number(inputIdadeRef.current.value),
+        email: inputEmailRef.current.value,
+      });
+
+      inputNomeRef.current.value = "";
+      inputIdadeRef.current.value = "";
+      inputEmailRef.current.value = "";
+
+      getUsers();
+    } catch (error) {
+      alert(error.response?.data?.error ?? "Erro ao cadastrar usuário");
+    }
+  }
+
+  async function deleteUsers(id) {
+    try {
+      await api.delete(`/usuarios/${id}`);
+      getUsers();
+    } catch (error) {
+      alert(error.response?.data?.error ?? "Erro ao excluir usuário");
+    }
+  }
+
+  useEffect(() => {
+    getUsers();
+  }, []);
 
   return (
     <div className="container">
       <form>
         <h1>Cadastro de Usuários</h1>
-        <input placeholder="Nome" name="name" type="text" />
-        <input placeholder="Idade" name="age" type="number" />
-        <input placeholder="Email" name="email" type="email" />
-        <button type="button">Cadastrar</button>
+        <input placeholder="Nome" name="nome" type="text" ref={inputNomeRef} />
+        <input
+          placeholder="Idade"
+          name="idade"
+          type="number"
+          ref={inputIdadeRef}
+        />
+        <input
+          placeholder="E-mail"
+          name="email"
+          type="email"
+          ref={inputEmailRef}
+        />
+        <button type="button" onClick={createUsers}>
+          Cadastrar
+        </button>
       </form>
 
       {users.map((user) => (
         <div key={user.id} className="card">
           <div>
             <p>
-              Nome: <span>{user.name}</span>
+              Nome: <span>{user.nome}</span>
             </p>
             <p>
-              Idade: <span>{user.age}</span>
+              Idade: <span>{user.idade}</span>
             </p>
             <p>
               Email: <span>{user.email}</span>
             </p>
           </div>
 
-          <button>
-            <img src={Trash} />
+          <button type="button" onClick={() => deleteUsers(user.id)}>
+            <img src={Trash} alt="Excluir" />
           </button>
         </div>
       ))}
